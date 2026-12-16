@@ -1,92 +1,19 @@
-import {canine,legIndex} from './motion.mjs'
 import {mark} from './winter.mjs'
 import {blend,turn,angleDelta} from './wildlife.mjs'
 import {searchTarget} from './rescue.mjs'
 import * as T from './node_modules/three/build/three.module.js'
 import {scene,ground,contact} from './world.js'
 import {caches,uncover} from './homestead.mjs'
-import {group,piece,rod,ball} from './animation.js'
+import {group,piece,ball} from './animation.js'
+import {create as createHusky} from './animal-husky.js'
 const {cos,sin,PI,hypot,min,max,atan2}=Math
-const black=0x20232b,grey=0x48515b,white=0xf6ebd4,collar=0xd04c22
-const ear=new T.ConeGeometry(.5,1,6)
+const black=0x20232b
+// Mica is the Quaternius husky rig driven by animal-husky.js (collar, tag, sit,
+// dig, nap, shake, petting and panting live in animal-canine.js).
 function model(){
- const body=group(scene),torso=group(body),head=group(torso,0,.79,.43)
- const fur=(obj,x,y,z,w,h,d,c)=>piece(obj,x,y,z,w,h,d,c,ball)
- fur(torso,0,.57,0,.405,.49,1.08,grey)
- fur(torso,0,.72,0,.36,.25,1.01,black)
- fur(torso,0,.476,0,.321,.276,.87,white)
- fur(torso,0,.6,.306,.466,.64,.54,white).rotation.x=.26
- fur(torso,0,.734,.316,.49,.18,.52,collar).rotation.x=.44
- fur(torso,0,.674,.565,.089,.092,.03,0xffcb58)
- fur(head,0,.11,.03,.45,.433,.445,grey)
- fur(head,0,.122,.16,.122,.33,.23,white)
- fur(head,0,.014,.254,.261,.166,.26,white)
- fur(head,0,.045,.36,.118,.089,.082,black)
- const jaw=fur(head,0,-.055,.261,.188,.071,.203,black)
- const tongue=fur(head,0,-.097,.313,.094,.094,.055,0xc8776f)
- const eyes=[],ears=[],legs=[]
- for(const side of [-1,1]){
-  const pivot=group(head,.139*side,.235,0)
-  ears.push(pivot)
-  piece(pivot,0,.126,0,.208,.27,.15,grey,ear).rotation.z=-side*.19
-  piece(pivot,0,.118,.054,.127,.188,.079,0xcc9d86,ear).rotation.z=-side*.19
-  fur(head,.119*side,.044,.142,.239,.23,.186,white)
-  fur(head,.111*side,.136,.215,.111,.075,.038,black)
-  const eye=group(head,.111*side,.135,.234)
-  eyes.push(eye)
-  fur(eye,0,0,0,.071,.055,.027,0x86c4d6)
-  fur(eye,-.002*side,0,.012,.035,.052,.025,black)
-  fur(eye,-.008*side,.011,.024,.012,.014,.008,white)
-  for(const z of [-.32,.292]){
-   const hip=group(body,side*.138,.54,z)
-   const ankle=group(hip,0,-.264,z<0?.075:0)
-   fur(hip,0,-.087,z<0?.02:0,.172,.39,z<0?.259:.167,z<0?grey:white)
-   fur(ankle,0,-.112,0,.105,.311,.101,white)
-   fur(ankle,0,-.227,.034,.116,.111,.178,white)
-   legs.push({hip,ankle,index:legIndex(side,z>0),phase:z*side>0?0:PI,front:z>0})
-  }
- }
- const tail=group(torso,0,.62,-.43)
- fur(tail,0,.152,-.139,.171,.524,.179,grey).rotation.x=-.612
- fur(tail,0,.348,-.172,.184,.324,.19,white).rotation.x=.75
- const gait=canine()
- let phase=0,weight=0,sit=0,tailPhase=0,digging=0,nap=0,still=0
- return {body,pose(t,dt,speed,mode,petting){
-  const dig=mode==='dig',rest=['lost','stay','home'].includes(mode)&&speed<.1
-  still=rest&&!petting?still+dt:0
-  nap=blend(nap,still>7&&mode==='home'?1:0,4,dt)
-  const shake=rest&&!petting&&still>1&&still<1.86?sin((still-1)*3.65)*sin(still*31):0
-  sit=blend(sit,rest?1:0,6,dt)
-  digging=blend(digging,dig?1:0,7,dt)
-  weight=blend(weight,min(1,speed/.8),8,dt)
-  const run=min(1,speed/3.6)
-  phase+=speed*dt*2*PI/(1.17+.85*run)
-  tailPhase+=dt*(petting?9:4.1)
-  torso.position.y=-.22*sit+.006*sin(t*2.35)+weight*.018*sin(phase*2)
-  const clip=gait(t,phase,weight,speed),free=(1-sit)*(1-digging)
-  torso.position.y+=.23*(clip[0]+clip[1])*free-nap*.108
-  torso.rotation.x=.51*(clip[0]-clip[1])*free+.36*digging-.12*sit+nap*.29
-  torso.rotation.z=.14*shake
-  tail.rotation.z=sin(tailPhase)*(petting?.74:.33)
-  head.rotation.x=blend(head.rotation.x,dig?.59:petting?-.32:nap*.54+.07*sin(t*1.72)+clip[3]*.48*free,6,dt)
-  head.rotation.z=blend(head.rotation.z,petting?.27:.15*sit*sin(t*.71)+shake*.98,6,dt)
-  tongue.visible=mode!=='lost'&&!dig&&nap<.4
-  jaw.position.y=-.055+.009*sin(t*7)
-  head.rotation.y=blend(head.rotation.y,(1-weight)*(dig||petting?0:clip[2]*.68),6,dt)
-  const blink=T.MathUtils.smoothstep(Math.abs((t+.87)%4.13-.1),.012,.108)
-  eyes.forEach((o,i)=>{
-   o.scale.y=.035+.965*blink*(1-nap)
-   const twitch=(t+i*.39)%3.9
-   ears[i].rotation.x=-.24*weight-.48*Math.exp(-17*twitch)*sin(twitch*33)
-   ears[i].rotation.z=(2*i-1)*(.13*sin(t*1.83)-.51*(petting?1:0)-.16*digging)
-  })
-  for(const leg of legs){
-   leg.hip.position.y=.54+.42*clip[leg.front?1:0]*free-.22*sit-.079*nap
-   const walk=clip[leg.index]*.81*(1-sit)+sit*(leg.front?-.92:1.04)
-   leg.hip.rotation.x=leg.front?walk*(1-digging)+digging*.66*sin(t*11+leg.phase):walk
-   leg.ankle.rotation.x=clip[leg.index+1]*.89*free+sit*(leg.front?.86:-1.55)
-  }
- }}
+ const body=group(scene)
+ const actor=createHusky(body)
+ return {body,pose(state,t,dt){actor.pose(state,t,dt)}}
 }
 // Short local detour, recomputed only when direct travel is blocked.
 function detour(from,goal,clear){
@@ -122,7 +49,7 @@ export function filmDog(t,dt,visible){
 }
 export function companion(){
  let stride=0
- const dog=model(),shade=contact(dog.body,1.35,2.1),crates=caches.map((q,i)=>{
+ const dog=model(),shade=contact(dog.body,.95,1.9),crates=caches.map((q,i)=>{
   const obj=group(scene,q.x,ground(q.x,q.z),q.z)
   piece(obj,0,.095,0,1.32,.27,.97,0x9ca6ad,ball)
   piece(obj,0,.24,0,.84,.42,.52,0x38504a)
@@ -134,7 +61,7 @@ export function companion(){
   dog.body.visible=visible
   if(!visible)return
   dog.body.rotation.y=.12*sin(t*.71)
-  dog.pose(t,dt,0,'stay',false)
+  dog.pose({speed:0,mode:'stay',petting:0},t,dt)
  }
  let lastClue=-1,digging=0,stuck=0,lastDog,route=[],order,retry=0,pace=0,waiting=false
  return (s,p,t,dt,free,petting,yaw)=>{
@@ -217,7 +144,7 @@ export function companion(){
    stride=0
    if(Math.abs(d.x)>4.4||d.z>2||d.z< -8.4)mark(s,'dog',d.x,d.z,dog.body.rotation.y)
   }
-  dog.pose(t,dt,speed,pose,petting)
+  dog.pose({speed,mode:pose,petting:petting?1:0},t,dt)
   crates.forEach((g,i)=>g.visible=d.found.includes(i)&&g.position.distanceToSquared(p)<1800)
   return discovery
  }

@@ -1,6 +1,6 @@
 import {supplyView} from './supplies.mjs'
 import {makeGlove} from './gloves.mjs'
-import {canine,legIndex} from './motion.mjs'
+import {create as createWolf} from './animal-wolf.js'
 import {grid as roomGrid,roomAt} from './rooms.mjs'
 import {depthAt,reserved} from './carpentry.mjs'
 import {weatherLight} from './optics.js'
@@ -761,45 +761,18 @@ const smoke=Array.from({length:12},()=>{
  const s=new T.Sprite(new T.SpriteMaterial({map:halo,color:0x9ca9b9,transparent:true,depthWrite:false}))
  scene.add(s);return s
 })
-export const wolf=new T.Group();scene.add(wolf);wolf.position.set(13,0,9)
-const fur=(x,y,z,w,h,d,c=0x5c5958,g=stone)=>part(x,y,z,w,h,d,c,g,plain,wolf)
-fur(0,.74,0,.49,.59,1.46)
-fur(0,.85,.39,.55,.73,.68,0x44464a).rotation.x=.4
-fur(0,1.03,.68,.49,.48,.56)
-fur(0,.96,.93,.28,.24,.46,0xb7a894)
-fur(0,1.02,1.13,.16,.12,.1,0x171717)
-const wolfShade=contact(wolf,1.52,2.77),brush=new T.Group()
-brush.position.set(0,.86,-.57);wolf.add(brush)
-part(0,-.39,0,.225,.94,.228,0x514f50,stone,plain,brush)
-part(0,-.741,0,.15,.25,.16,0x333740,stone,plain,brush)
-const legs=[],wolfGait=gait(),wolfClips=canine()
-for(const s of [-1,1]){
- fur(.153*s,1.26,.59,.19,.33,.2,0x434752,icicle).rotation.z=-s*.18
- fur(.145*s,1.065,.895,.052,.045,.045,0xffbb33)
- for(const z of [-.42,.42]){
-  const hip=new T.Group()
-  hip.position.set(.147*s,.72,z);wolf.add(hip)
-  part(0,-.11,0,.21,.53,.39,0x5c5958,stone,plain,hip)
-  const ankle=new T.Group()
-  hip.add(ankle);ankle.position.y=-.35
-  part(0,-.15,0,.129,.44,.155,0x9b9082,stone,plain,ankle)
-  part(0,-.33,.041,.161,.136,.241,0x3e3836,stone,plain,ankle)
-  legs.push({hip,ankle,index:legIndex(s,z>0)})
- }
-}
+// The patrolling wolf is the Quaternius wolf rig driven by animal-wolf.js.
+const wolfActor=createWolf(scene)
+export const wolf=wolfActor.root
+wolf.position.set(13,0,9)
+const wolfShade=contact(wolf,1.25,2.3),wolfGait=gait()
 export function patrol(p,dt,t,active,scent=0){
  const w=wolf.position,m=wolfGait
  const danger=stepWolf(m,w,p,dt,t,active,scent)
  wolf.rotation.y=m.yaw
- const clip=wolfClips(t,m.phase,m.weight,m.speed)
- w.y=ground(w.x,w.z)+.29*(clip[0]+clip[1])
- brush.rotation.x=1.48+clip[5]
- brush.rotation.z=clip[4]*.73+.085*sin(t*2.7)
+ w.y=ground(w.x,w.z)
  if(wolf.visible)wolfShade()
- for(const {hip,ankle,index} of legs){
-  hip.rotation.x=.83*clip[index]
-  ankle.rotation.x=.86*clip[index+1]
- }
+ wolfActor.pose({speed:m.speed,alert:danger?1:0,look:m.weight>.35?1:0,rest:0},t,dt)
  return danger
 }
 const flakes=new Float32Array(3000*3),snowGeo=new T.BufferGeometry()

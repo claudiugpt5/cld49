@@ -41,6 +41,9 @@ export function makeGlove(parent,side){
    [-.038*ratio,.014,.017,seam,0,0,middle,.48],[-.034*ratio,.016,.018,leather,0,0,middle,.09],
    [-.012,.016,.02,leather],[0,.016,.02,patch,0,0,palm,.27],[.014,.016,.021,patch,0,0,palm,.9]],10)
   trim(knuckle,[0,-.024,-.019],[0,-.01,-.02],.0021,hemp)
+  // Reinforced fingertip pad on the gripping side and a knuckle crease.
+  oval(knuckle,0,-.079*ratio,.009,.024,.036,.016,patch)
+  trim(knuckle,[0,-.056*ratio,.0155],[0,-.044*ratio,.016],.0024,hemp)
   fingers.push({knuckle,middle,tip})
  }
  const thumb=joint(palm,'Opposing thumb',-side*.043,-.004,.012)
@@ -48,29 +51,35 @@ export function makeGlove(parent,side){
  loft(thumb,[[-.093,.011,.011,seam,0,0,end,1],[-.086,.02,.018,patch,0,0,end,1],
   [-.067,.021,.022,patch,0,0,end,.95],[-.052,.021,.021,seam,0,0,end,.48],
   [-.041,.023,.024,leather],[-.025,.024,.026,leather],[0,.025,.026,patch],[.014,.019,.02,patch]],12)
+ oval(thumb,0,-.076,.012,.036,.05,.02,patch)
+ trim(thumb,[0,-.042,.024],[0,-.028,.0255],.0024,hemp)
  const shell=finish('Waxed leather')
  shell.rotation.x=PI/2
  hand.add(shell,lining)
  const fur=tailor(),cuff=fur.joint(null,'Cuff')
- for(let i=0;i<18;i++){
-  const a=i*PI/9
-  fur.oval(cuff,.065*cos(a),.061*sin(a),-.018,.044,.044,.062+.018*sin(i*3),i%3?0xe8c695:0xc19867)
+ for(let i=0;i<20;i++){
+  const a=i*PI/10
+  fur.oval(cuff,.066*cos(a),.062*sin(a),-.018,.046,.046,.062+.018*sin(i*3),i%3?0xe8c695:0xc19867)
  }
  fur.oval(cuff,0,.033,-.124,.127,.062,.141,0x8e5732)
+ fur.oval(cuff,0,.047,-.124,.1,.048,.128,0xa06a41)
  fur.box(cuff,0,.064,-.117,.066,.007,.049,0xb58552)
+ fur.box(cuff,side*.03,.066,-.117,.018,.008,.02,0x8a5a34)
  lining.add(fur.finish('Fur lining'))
  function close(curl,pinch=false){
   const c=T.MathUtils.clamp(curl,0,1)
   palm.rotation.x=-.088*c
   for(let i=0;i<4;i++){
    const {knuckle,middle,tip}=fingers[i]
-   const f=T.MathUtils.clamp(c*(pinch&&i===0?.73:1)+.038*i,0,1)
-   knuckle.rotation.set(-.86*f,0,side*(i-1.5)*(.101-.09*f))
-   middle.rotation.x=-1.24*f
-   tip.rotation.x=-.08-.71*f
+   // Index softens for a pinch; the outer fingers trail slightly in a loose fist.
+   const trail=[.03,.036,.042,.03][i]
+   const f=T.MathUtils.clamp(c*(pinch&&i===0?.71:1)*(1+.05*[0,.35,.8,1][i])+trail,0,1)
+   knuckle.rotation.set(-.88*f,side*(i-1.5)*(pinch?-.025:0),side*(i-1.5)*(.115-.098*f))
+   middle.rotation.x=-1.22*f
+   tip.rotation.x=-.06-.74*f
   }
-  thumb.rotation.set(-.31-.66*c,side*(.21+.53*c),side*(-.82+.95*c),'ZXY')
-  end.rotation.set(-.36-.4*c,0,side*(.17+.54*c))
+  thumb.rotation.set(-.28-.72*c,side*(.16+.62*c),side*(-.86+.98*c),'ZXY')
+  end.rotation.set(-.3-.48*c,0,side*(.14+.58*c))
  }
  close(.22)
  return {hand,side,fingers,lining,thumb,end,close}
