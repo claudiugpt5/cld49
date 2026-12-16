@@ -1,0 +1,8 @@
+node_modules/
+dist/
+Whiteout-*.html
+*.zip
+__pycache__/
+.env
+.env.*
+.DS_Store

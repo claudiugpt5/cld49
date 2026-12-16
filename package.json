@@ -1,0 +1,14 @@
+{
+  "name": "whiteout",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python3 -m http.server 3000 --bind 127.0.0.1",
+    "test": "node --test --test-isolation=none *.test.mjs",
+    "build": "node publish.mjs dist",
+    "verify": "npm run build && cd dist && node --experimental-vm-modules ../verify-offline.mjs"
+  },
+  "dependencies": {
+    "three": "^0.180.0"
+  }
+}
