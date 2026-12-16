@@ -1,0 +1,14 @@
+<!doctype html>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Whiteout first-person gesture preview</title>
+<style>
+html,body{margin:0;height:100%;background:#0b121b;overflow:hidden}
+canvas{display:block;width:100vw;height:100vh}
+#labels{position:fixed;inset:0;pointer-events:none;font:600 12px/1.2 ui-monospace,SFMono-Regular,Consolas,monospace;color:#d7e6f2;text-shadow:0 1px 2px #000a}
+#labels div{position:absolute;padding:5px 8px;letter-spacing:.03em;white-space:nowrap}
+#labels b{color:#ffd9a0;font-weight:700}
+#err{position:fixed;left:10px;top:10px;color:#ffb3a0;font:13px/1.4 ui-monospace,monospace;white-space:pre-wrap;max-width:90vw}
+</style>
+<canvas id="c"></canvas><div id="labels"></div><div id="err"></div>
+<script type="module" src="./gesture-preview.js"></script>
